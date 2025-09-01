@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Confirmación de asistencia</title>
+  <style>
+    :root {
+      --colorFondo: #ffffff;
+      --colorBoton: #B76A38;
+      --colorTextoBoton: #ffffff;
+      --colorTextoLabel: #555555;
+      --colorTextoConfirm: #2c3e50;
+      --fuentePrincipal: 'Poppins', sans-serif;
+    }
+    body {
+      background: var(--colorFondo);
+      font-family: var(--fuentePrincipal);
+      margin: 0;
+      padding: 20px;
+    }
+    #formContainer {
+      background:#ffffff;
+      padding:20px;
+      border-radius:16px;
+      max-width:400px;
+      margin:20px auto;
+      width:100%;
+      box-sizing:border-box;
+    }
+    .labelForm {
+      font-size:13px;
+      font-weight:600;
+      color: var(--colorTextoLabel);
+      display:block;
+      margin-bottom:5px;
+    }
+    .inputForm {
+      width:100%;
+      padding:10px;
+      margin-bottom:15px;
+      border:1px solid #ccc;
+      border-radius:8px;
+      font-size:14px;
+      box-sizing:border-box;
+    }
+    .btnForm {
+      background: var(--colorBoton);
+      color: var(--colorTextoBoton);
+      border:none;
+      padding:10px 22px;
+      border-radius:30px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+    }
+    .btnForm:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    #mensajeConfirmacion {
+      font-family: var(--fuentePrincipal);
+      color: var(--colorTextoConfirm);
+      font-size:20px;
+      font-weight:700;
+      text-align:center;
+      margin-top:30px;
+      display:none;
+    }
+    #mensajeEspera {
+      display:none;
+      color:#666;
+      text-align:center;
+      font-size:15px;
+      margin-top:20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="formContainer">
+    <form id="formAsistencia">
+      <!-- Nombre -->
+      <label class="labelForm">Nombre</label>
+      <input type="text" name="nombre" required class="inputForm">
+
+      <!-- Teléfono -->
+      <label class="labelForm">Teléfono</label>
+      <input type="tel" name="telefono" required class="inputForm">
+
+      <!-- Asistencia -->
+      <label class="labelForm">¿Asistirás?</label>
+      <select name="respuesta" id="respuesta" required class="inputForm">
+        <option value="">Selecciona una opción</option>
+        <option value="¡Claro, ahí estaré!">¡Claro, ahí estaré!</option>
+        <option value="Lo siento, no podré asistir">Lo siento, no podré asistir</option>
+      </select>
+
+      <!-- Número de personas fijo -->
+      <label class="labelForm">Número de personas asignadas</label>
+      <input type="text" name="personas" id="personas" class="inputForm" readonly>
+
+      <!-- Botón -->
+      <div style="text-align:center; margin-top:10px;">
+        <button type="submit" class="btnForm" id="btnSubmit">Enviar por WhatsApp</button>
+      </div>
+    </form>
+
+    <p id="mensajeEspera">⏳ Enviando, por favor espera...</p>
+    <p id="mensajeConfirmacion">✅ ¡Tu confirmación ha sido enviada!</p>
+  </div>
+
+  <script>
+    const scriptURL ="https://script.google.com/macros/s/AKfycbzGPNYwsCfDjEoslSBV7wn10YiQYn9S9dJwrvObs6a-2uPPXURtWRAOCApYJMKTXjgz/exec";
+    const anfitrion = "5218127629170"; 
+    const evento = "Gemma & Ana – 8 de Noviembre 2025"; 
+
+    // 🔹 Aquí defines la variable fija de invitados
+    const etiquetaTitulo = "Pepito y Pepita";
+    const maxPersonas = 3; // Cambia el número de lugares asignados
+
+    // Prellenar campo de personas
+    document.getElementById("personas").value = maxPersonas + " persona" + (maxPersonas>1?"s":"")
+
+    const form = document.getElementById("formAsistencia");
+    const confirmacion = document.getElementById("mensajeConfirmacion");
+    const mensajeEspera = document.getElementById("mensajeEspera");
+    const btnSubmit = document.getElementById("btnSubmit");
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      btnSubmit.disabled = true;
+      mensajeEspera.style.display = "block";
+
+      const formData = new FormData(form);
+      const nombre = formData.get("nombre");
+      const telefono = formData.get("telefono");
+      const respuesta = formData.get("respuesta");
+      const personas = maxPersonas; // valor fijo numérico
+
+      const texto = `${evento}
+INVITADOS: ${etiquetaTitulo}
+NOMBRE CONFIRMANTE: ${nombre}
+TELEFONO: ${telefono}
+RESPUESTA: ${respuesta}
+LUGARES ASIGNADOS: ${personas}`;
+
+      // Guardar en Google Sheets
+      const data = new FormData();
+      data.append("nombre", nombre);
+      data.append("telefono", telefono);
+      data.append("respuesta", respuesta);
+      data.append("personas", personas);
+      data.append("etiqueta", etiquetaTitulo);
+
+      fetch(scriptURL, { method: "POST", body: data })
+        .then(() => {
+          form.style.display = "none";
+          mensajeEspera.style.display = "none";
+          confirmacion.style.display = "block";
+
+          try {
+            window.location.href = `whatsapp://send?phone=${anfitrion}&text=${encodeURIComponent(texto)}`;
+            setTimeout(() => {
+              window.open(`https://wa.me/${anfitrion}?text=${encodeURIComponent(texto)}`, "_blank");
+            }, 600);
+          } catch (e) {
+            window.open(`https://wa.me/${anfitrion}?text=${encodeURIComponent(texto)}`, "_blank");
+          }
+        })
+        .catch(err => {
+          btnSubmit.disabled = false;
+          mensajeEspera.style.display = "none";
+          alert("Error al enviar: " + err.message);
+        });
+    });
+  </script>
+</body>
+</html>
